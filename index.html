@@ -1,0 +1,125 @@
+<script>
+    // --- State Management (LocalStorage) ---
+    let userData = JSON.parse(localStorage.getItem('user')) || {
+        name: "Juan Dela Cruz",
+        bio: "I-click ko para mag-edit og Bio...",
+        pic: null
+    };
+
+    let posts = JSON.parse(localStorage.getItem('posts')) || [];
+
+    // --- Render Functions ---
+    function renderProfile() {
+        document.getElementById('userName').innerText = userData.name;
+        document.getElementById('userBio').innerText = userData.bio;
+
+        const profilePic = document.getElementById('profilePic');
+
+        if (userData.pic) {
+            profilePic.style.backgroundImage = `url(${userData.pic})`;
+            profilePic.style.backgroundSize = 'cover';
+            profilePic.style.backgroundPosition = 'center';
+            document.getElementById('profileLabel').innerText = "";
+        } else {
+            profilePic.style.backgroundImage = "none";
+            document.getElementById('profileLabel').innerText = "Profile";
+        }
+    }
+
+    function renderPosts() {
+        const feed = document.getElementById('feed');
+
+        if (posts.length === 0) {
+            feed.innerHTML = `<p class="text-center text-gray-500">Wala pay posts 😅</p>`;
+            return;
+        }
+
+        feed.innerHTML = posts
+            .slice()
+            .reverse()
+            .map(post => `
+                <div class="card">
+                    <div class="flex items-center mb-3">
+                        <div class="w-10 h-10 rounded-full bg-gray-300 mr-3"
+                            style="
+                                background-image: url(${userData.pic || ''});
+                                background-size: cover;
+                                background-position: center;
+                            ">
+                        </div>
+                        <div>
+                            <p class="font-bold">${userData.name}</p>
+                            <p class="text-xs text-gray-500">${post.date}</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-800">${post.text}</p>
+                </div>
+            `)
+            .join('');
+    }
+
+    // --- Actions ---
+    function editName() {
+        const newName = prompt("Enter new name:", userData.name);
+        if (newName && newName.trim() !== "") {
+            userData.name = newName;
+            saveData(); // 🔥 re-render everything
+        }
+    }
+
+    function editBio() {
+        const newBio = prompt("Enter new bio:", userData.bio);
+        if (newBio !== null) {
+            userData.bio = newBio;
+            saveData(); // 🔥 re-render immediately
+        }
+    }
+
+    function addPost() {
+        const input = document.getElementById('postInput');
+
+        if (input.value.trim() === "") {
+            alert("Pag-type sa tawn!");
+            return;
+        }
+
+        const newPost = {
+            id: Date.now(),
+            text: input.value,
+            date: new Date().toLocaleString()
+        };
+
+        posts.push(newPost);
+        input.value = "";
+
+        saveData();
+    }
+
+    // Image Upload Logic
+    document.getElementById('profilePic').onclick = () =>
+        document.getElementById('fileInput').click();
+
+    document.getElementById('fileInput').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function () {
+            userData.pic = reader.result;
+            saveData();
+        };
+        reader.readAsDataURL(file);
+    };
+
+    function saveData() {
+        localStorage.setItem('user', JSON.stringify(userData));
+        localStorage.setItem('posts', JSON.stringify(posts));
+
+        renderProfile();
+        renderPosts();
+    }
+
+    // Initial Load
+    renderProfile();
+    renderPosts();
+</script>
